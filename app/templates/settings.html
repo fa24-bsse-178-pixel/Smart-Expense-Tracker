@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings - Smart Expense Tracker{% endblock %}
+
+{% block header_title %}Workspace Settings{% endblock %}
+{% block header_subtitle %}Customize your personal workspace credentials, liquid balances parameters, and notifications templates.{% endblock %}
+
+{% block content %}
+<div class="row animate__animated animate__fadeIn">
+    <!-- 1. PROFILE DETAILS CARD -->
+    <div class="col-lg-6">
+        <div class="glass-card glow-purple-hover" style="height: calc(100% - 24px);">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-user-circle text-purple me-2"></i>Personal Profile Settings</h5>
+            
+            <form action="{{ url_for('main.settings') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+
+                <div class="form-group-premium">
+                    <label for="username">Username Account Name</label>
+                    <input type="text" id="username" name="username" class="input-premium" value="{{ current_user.username }}" required autocomplete="username">
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="email">Registered Email Address</label>
+                    <input type="email" id="email" name="email" class="input-premium" value="{{ current_user.email }}" required autocomplete="email">
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="balance">Liquid Account Balance ($)</label>
+                    <input type="number" id="balance" name="balance" class="input-premium" value="{{ current_user.balance }}" step="0.01" min="0" required>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);" class="mt-1">
+                        Editing balance directly shifts your liquid metrics aggregates.
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" id="notifications_enabled" name="notifications_enabled" style="background-color: rgba(255,255,255,0.05); border-color: var(--border-color);" {% if current_user.notifications_enabled %}checked{% endif %}>
+                    <label class="form-check-label text-secondary fw-semibold" for="notifications_enabled" style="font-size: 13.5px; margin-left: 8px;">
+                        Enable Real-Time Budget notifications & warnings.
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-premium w-100 py-3">
+                    <i class="fas fa-circle-check"></i> Save Profile Settings
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. CHANGE PASSWORD CARD -->
+    <div class="col-lg-6">
+        <div class="glass-card glow-cyan-hover" style="height: calc(100% - 24px);">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-key text-cyan me-2"></i>Change Workspace Password</h5>
+            
+            <form action="{{ url_for('main.settings') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                <!-- Hidden inputs for chrome autocomplete -->
+                <input type="text" style="display:none" name="fake_username" value="{{ current_user.username }}">
+
+                <div class="form-group-premium">
+                    <label for="old_password">Current Original Password</label>
+                    <input type="password" id="old_password" name="old_password" class="input-premium" placeholder="••••••••" autocomplete="current-password">
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="new_password">New Strong Password</label>
+                    <input type="password" id="new_password" name="new_password" class="input-premium" placeholder="At least 6 characters" autocomplete="new-password" minlength="6">
+                </div>
+
+                <div class="alert text-secondary" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); font-size: 12.5px; border-left: 3px solid var(--accent-secondary); border-radius: 10px;">
+                    <i class="fas fa-shield-halved text-cyan me-1"></i>
+                    <b>Security Notice:</b> Avoid using passwords matching details registered under external commercial networks.
+                </div>
+
+                <button type="submit" class="btn-outline-premium w-100 py-3">
+                    <i class="fas fa-lock"></i> Update Account Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

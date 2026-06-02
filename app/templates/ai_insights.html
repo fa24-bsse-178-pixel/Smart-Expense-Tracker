@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}AI Spending Insights - Smart Expense Tracker{% endblock %}
+
+{% block header_title %}AI Financial Intelligence Engine{% endblock %}
+{% block header_subtitle %}Advanced behavior analytics, statistical anomaly detections, and predictive budget forecasting.{% endblock %}
+
+{% block content %}
+<div class="row animate__animated animate__fadeIn">
+    <!-- 1. HABITS RATING WIDGET -->
+    <div class="col-lg-4">
+        <div class="glass-card text-center glow-purple-hover">
+            <h5 class="fw-bold mb-4 text-start" style="font-size: 18px;"><i class="fas fa-microchip text-purple me-2"></i>Habit Health Rating</h5>
+            
+            <div class="score-circle-container">
+                <svg class="score-circle-svg">
+                    <circle class="score-circle-bg" cx="80" cy="80" r="70"></circle>
+                    <circle class="score-circle-progress" cx="80" cy="80" r="70" data-score="{{ health_score }}"></circle>
+                </svg>
+                <div class="score-center-text">
+                    <h3 class="m-0">{{ health_score }}</h3>
+                    <span>Health Score</span>
+                </div>
+            </div>
+
+            <div class="alert mt-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); font-size: 13.5px; border-radius: 12px;">
+                Your score is 
+                <strong class="{% if health_score >= 80 %}text-success{% elif health_score >= 60 %}text-warning{% else %}text-danger{% endif %}">
+                    {% if health_score >= 80 %}Excellent{% elif health_score >= 60 %}Moderate{% else %}Poor{% endif %}
+                </strong>. 
+                Keep category budgets below limits and avoid spikes to boost score metrics.
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MONTH-OVER-MONTH OUTGOINGS COMPARISON WIDGET -->
+    <div class="col-lg-8">
+        <div class="glass-card" style="height: calc(100% - 24px);">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-chart-line text-cyan me-2"></i>MoM Dynamic Comparison</h5>
+            
+            <div class="row g-4 align-items-center mb-4">
+                <div class="col-md-6 text-center" style="border-right: 1px solid var(--border-color);">
+                    <span class="text-secondary text-uppercase" style="font-size: 11px; font-weight: 600;">Previous Month outgoings</span>
+                    <h2 class="fw-bold text-secondary mt-2">${{ "{:,.2f}".format(mo_prev_total) }}</h2>
+                </div>
+                <div class="col-md-6 text-center">
+                    <span class="text-secondary text-uppercase" style="font-size: 11px; font-weight: 600;">Current Month outgoings</span>
+                    <h2 class="fw-bold text-primary mt-2">${{ "{:,.2f}".format(mo_current_total) }}</h2>
+                </div>
+            </div>
+
+            {% set delta = mo_current_total - mo_prev_total %}
+            {% if mo_prev_total > 0 %}
+                {% set pct = (delta / mo_prev_total) * 100 %}
+            {% else %}
+                {% set pct = 0 %}
+            {% endif %}
+
+            <div class="text-center p-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; font-size: 14.5px;">
+                {% if delta > 0 %}
+                    <i class="fas fa-circle-arrow-up text-danger me-1"></i> 
+                    Your outgoings have increased by 
+                    <strong class="text-danger">${{ "{:,.2f}".format(delta) }} ({{ "{:.1f}".format(pct) }}%)</strong> 
+                    compared to last month's expenditures.
+                {% elif delta < 0 %}
+                    <i class="fas fa-circle-arrow-down text-success me-1"></i> 
+                    Excellent! Your outgoings decreased by 
+                    <strong class="text-success">${{ "{:,.2f}".format(delta|abs) }} ({{ "{:.1f}".format(pct|abs) }}%)</strong> 
+                    compared to last month's ledger.
+                {% else %}
+                    <i class="fas fa-circle-check text-cyan me-1"></i> 
+                    Your outgoings have remained perfectly consistent with last month's metrics.
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 3. AI DETAILED ANALYSIS LOGS GRID -->
+    <div class="col-12">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-wand-magic-sparkles text-cyan me-2"></i>AI Spending Observations & Recommendations</h5>
+            
+            <div class="row g-4">
+                {% if insights %}
+                    {% for insight in insights %}
+                    <div class="col-md-6 col-12">
+                        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 14px; padding: 20px; height: 100%; transition: border-color 0.2s;" class="glow-purple-hover d-flex gap-3 align-items-start">
+                            
+                            <!-- Custom Icon bubble -->
+                            <div style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+                                {% if insight.score_type == 'anomaly' %}background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);
+                                {% elif insight.score_effect < 0 %}background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2);
+                                {% else %}background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);{% endif %}">
+                                <i class="fas {% if insight.score_type == 'anomaly' %}fa-triangle-exclamation{% elif insight.score_effect < 0 %}fa-arrow-trend-down{% else %}fa-lightbulb{% endif %} fa-lg"></i>
+                            </div>
+
+                            <div>
+                                <span class="badge-category mb-2 badge-{% if insight.category %}{{ insight.category.lower() }}{% else %}others{% endif %}" style="font-size: 9px; padding: 2px 6px;">
+                                    {{ insight.category or 'General' }}
+                                </span>
+                                <h6 class="fw-semibold m-0 mb-2 text-primary" style="font-size: 14.5px; line-height: 1.5;">{{ insight.insight_text }}</h6>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span style="font-size: 11.5px; color: {% if insight.score_effect < 0 %}#ef4444{% elif insight.score_effect > 0 %}#10b981{% else %}var(--text-secondary){% endif %};" class="fw-bold">
+                                        Habit Score shift: {% if insight.score_effect > 0 %}+{% endif %}{{ insight.score_effect }} Points
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-12 text-center py-5 text-muted">
+                        <i class="fas fa-robot fa-3x mb-3 text-secondary animate__animated animate__pulse animate__infinite"></i>
+                        <p>Generate transaction records to bootstrap the AI behavior analytics models!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

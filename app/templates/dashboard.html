@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}SaaS Dashboard - Smart Expense Tracker{% endblock %}
+
+{% block header_title %}SaaS Intelligence Dashboard{% endblock %}
+{% block header_subtitle %}Real-time expense monitoring, category distributions, and automated behavior tracking.{% endblock %}
+
+{% block content %}
+<div class="row animate__animated animate__fadeIn">
+    <!-- 1. KEY AGGREGATES CARDS -->
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card metric-summary-card card-violet glow-purple-hover">
+            <div class="metric-card-header">
+                <span>Account Balance</span>
+                <i class="fas fa-wallet" style="color: var(--accent-primary);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>${{ "{:,.2f}".format(current_user.balance) }}</h2>
+                <div class="metric-sub-label">Current liquid running balance</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card metric-summary-card card-crimson glow-cyan-hover">
+            <div class="metric-card-header">
+                <span>Monthly Expenditure</span>
+                <i class="fas fa-credit-card" style="color: var(--accent-danger);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>${{ "{:,.2f}".format(total_spent) }}</h2>
+                <div class="metric-sub-label">Outgoings this billing month</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card metric-summary-card card-emerald glow-purple-hover">
+            <div class="metric-card-header">
+                <span>Remaining Budget Limit</span>
+                <i class="fas fa-circle-dollar-to-slot" style="color: var(--accent-success);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>${{ "{:,.2f}".format(budget_remaining) }}</h2>
+                <div class="metric-sub-label">Capped limits remaining</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card metric-summary-card card-cyan glow-cyan-hover">
+            <div class="metric-card-header">
+                <span>AI Financial Score</span>
+                <i class="fas fa-brain-circuit" style="color: var(--accent-secondary);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>{{ health_score }}/100</h2>
+                <div class="metric-sub-label">Calculated habit scoring</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 2. ANALYTICAL GRAPH CHART WIDGETS -->
+    <div class="col-lg-8">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-chart-line text-cyan me-2"></i>Spending Trend History</h5>
+            <div style="height: 320px; position: relative;">
+                <canvas id="monthlyTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. CIRCULAR SCORE METRIC DISPLAY & ACTION -->
+    <div class="col-lg-4">
+        <div class="glass-card text-center">
+            <h5 class="fw-bold mb-4 text-start" style="font-size: 18px;"><i class="fas fa-star text-warning me-2"></i>Financial Habit Score</h5>
+            
+            <div class="score-circle-container">
+                <svg class="score-circle-svg">
+                    <defs>
+                        <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="var(--accent-primary)" />
+                            <stop offset="100%" stop-color="var(--accent-secondary)" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="score-circle-bg" cx="80" cy="80" r="70"></circle>
+                    <circle class="score-circle-progress" cx="80" cy="80" r="70" data-score="{{ health_score }}"></circle>
+                </svg>
+                <div class="score-center-text">
+                    <h3 class="m-0">{{ health_score }}</h3>
+                    <span>Rating</span>
+                </div>
+            </div>
+
+            <p class="text-secondary mb-4" style="font-size: 13.5px;">
+                Your current habits show 
+                <b>{% if health_score >= 80 %}Excellent{% elif health_score >= 60 %}Healthy{% else %}Unstable{% endif %}</b> budget adherence scores. Add expenses or set budgets to dynamically improve score rating!
+            </p>
+
+            <button class="btn-premium w-100" data-modal-target="quickAddExpenseModal">
+                <i class="fas fa-plus"></i> Quick Save Expense
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 4. CATEGORY BREAKDOWN PIE -->
+    <div class="col-lg-4 col-md-6">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-chart-pie text-purple me-2"></i>Category Outgoings</h5>
+            <div style="height: 320px; position: relative;">
+                <canvas id="categoryDistributionChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. REAL-TIME AI RECOMMENDATIONS FEED -->
+    <div class="col-lg-4 col-md-6">
+        <div class="glass-card" style="height: 390px; overflow: hidden; display: flex; flex-direction: column;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold m-0" style="font-size: 18px;"><i class="fas fa-wand-magic-sparkles text-cyan me-2"></i>AI Financial Feeds</h5>
+                <a href="{{ url_for('main.ai_insights') }}" class="text-decoration-none" style="font-size: 12px; color: var(--accent-secondary);">View All</a>
+            </div>
+            
+            <div style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;">
+                {% if top_insights %}
+                    {% for insight in top_insights %}
+                    <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; font-size: 13.5px;" class="d-flex gap-3 align-items-start">
+                        <div style="background: rgba(6, 182, 212, 0.1); width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i class="fas {% if insight.score_type == 'anomaly' %}fa-triangle-exclamation text-danger{% elif insight.score_effect < 0 %}fa-arrow-trend-down text-warning{% else %}fa-lightbulb text-success{% endif %}"></i>
+                        </div>
+                        <div>
+                            <p class="m-0 text-primary">{{ insight.insight_text }}</p>
+                            <span style="font-size: 11px; color: {% if insight.score_effect < 0 %}#ef4444{% elif insight.score_effect > 0 %}#10b981{% else %}var(--text-secondary){% endif %};" class="fw-semibold">
+                                Score Shift: {% if insight.score_effect > 0 %}+{% endif %}{{ insight.score_effect }} Points
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-muted my-auto">
+                        <i class="fas fa-brain fa-2x mb-2 text-secondary"></i>
+                        <p style="font-size: 13px;">AI analysis requires at least 1 expense logged.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. RECENT TRANSACTIONS TABLE -->
+    <div class="col-lg-4 col-md-12">
+        <div class="glass-card" style="height: 390px; overflow: hidden; display: flex; flex-direction: column;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold m-0" style="font-size: 18px;"><i class="fas fa-receipt text-purple me-2"></i>Recent Outgoings</h5>
+                <a href="{{ url_for('main.expenses') }}" class="text-decoration-none" style="font-size: 12px; color: var(--accent-primary);">View Ledger</a>
+            </div>
+
+            <div class="premium-table-wrapper" style="flex-grow: 1; overflow-y: auto;">
+                <table class="premium-table" style="font-size: 13px;">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if recent_expenses %}
+                            {% for e in recent_expenses %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ e.title }}</div>
+                                    <div style="font-size: 10px; color: var(--text-secondary);">{{ e.date.strftime('%b %d') }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge-category badge-{{ e.category.lower() }}">{{ e.category }}</span>
+                                </td>
+                                <td class="text-end fw-bold text-primary">${{ "{:.2f}".format(e.amount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-5 text-muted">
+                                    <p>No transaction history recorded yet.</p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= QUICK SAVE EXPENSE MODAL OVERLAY ================= -->
+<div class="modal-overlay" id="quickAddExpenseModal">
+    <div class="modal-content-card">
+        <div class="modal-header">
+            <h2>Add New Outgoing</h2>
+            <button class="modal-close-btn" data-modal-close><i class="fas fa-times"></i></button>
+        </div>
+        <form action="{{ url_for('main.expenses') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+
+            <div class="form-group-premium">
+                <label for="title">Expense Title Description</label>
+                <input type="text" id="title" name="title" class="input-premium" placeholder="e.g. Weekly Grocery Run" required>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group-premium">
+                        <label for="amount">Amount Cost ($)</label>
+                        <input type="number" id="amount" name="amount" class="input-premium" placeholder="25.50" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group-premium">
+                        <label for="category">Category</label>
+                        <select id="category" name="category" class="input-premium" style="background-color: var(--bg-base);">
+                            <option value="Food">Food</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Education">Education</option>
+                            <option value="Health">Health</option>
+                            <option value="Others" selected>Others</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group-premium">
+                        <label for="date">Transaction Date</label>
+                        <input type="date" id="modal_date" name="date" class="input-premium">
+                    </div>
+                </div>
+                <script>document.getElementById('modal_date').value = new Date().toISOString().substring(0, 10);</script>
+                <div class="col-md-6">
+                    <div class="form-group-premium">
+                        <label for="receipt">Attach Receipt Image/PDF</label>
+                        <input type="file" id="receipt" name="receipt" class="input-premium" accept="image/*,application/pdf">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group-premium">
+                <label for="notes">Additional Notes</label>
+                <textarea id="notes" name="notes" class="input-premium" rows="2" placeholder="e.g. Whole Foods store visit..."></textarea>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="is_recurring" name="is_recurring" style="background-color: rgba(255,255,255,0.05); border-color: var(--border-color);">
+                    <label class="form-check-label text-secondary" for="is_recurring" style="font-size: 13px;">Is this a recurring monthly expense?</label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-premium w-100">
+                <i class="fas fa-cloud-arrow-up"></i> Save Transaction to Ledger
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

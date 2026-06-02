@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Category Budgets - Smart Expense Tracker{% endblock %}
+
+{% block header_title %}Monthly Category Budgets{% endblock %}
+{% block header_subtitle %}Define expenditure limit thresholds. Receive automated warnings as spending nears 80% or exceeds caps.{% endblock %}
+
+{% block content %}
+<div class="row animate__animated animate__fadeIn">
+    <!-- 1. SET BUDGET RULE FORM -->
+    <div class="col-lg-4">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-sliders text-cyan me-2"></i>Configure Budget Cap</h5>
+            
+            <form action="{{ url_for('main.budgets') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+
+                <div class="form-group-premium">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" class="input-premium" style="background-color: var(--bg-base);">
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Education">Education</option>
+                        <option value="Health">Health</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="limit_amount">Monthly Capped Limit ($)</label>
+                    <input type="number" id="limit_amount" name="limit_amount" class="input-premium" placeholder="e.g. 500.00" step="0.01" min="0.01" required>
+                </div>
+
+                <button type="submit" class="btn-premium w-100">
+                    <i class="fas fa-circle-check"></i> Apply Budget Limit Rule
+                </button>
+            </form>
+            
+            <div class="mt-4" style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                <i class="fas fa-circle-info text-cyan me-1"></i>
+                <b>Notification Rules:</b>
+                <ul class="ps-3 mt-1 m-0">
+                    <li>System alerts trigger instantly on adding transactions matching active categories.</li>
+                    <li>Dashboard alerts trigger at <b>80% usage</b>.</li>
+                    <li>Critical alerts trigger at <b>100% budget depletion</b>.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. BUDGET ADHERENCE MONITORING PANEL -->
+    <div class="col-lg-8">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-wallet text-purple me-2"></i>Active Budgets Monitoring</h5>
+            
+            {% if budgets %}
+                {% for b in budgets %}
+                    {% if b.limit_amount > 0 %}
+                        {% set pct = (b.current_spent / b.limit_amount) * 100 %}
+                    {% else %}
+                        {% set pct = 0 %}
+                    {% endif %}
+                    
+                    <div class="budget-progress-container">
+                        <div class="budget-progress-header">
+                            <span>
+                                <strong>{{ b.category }}</strong>
+                                <span class="badge-category badge-{{ b.category.lower() }} ms-2" style="font-size: 10px; padding: 2px 8px;">Category</span>
+                            </span>
+                            <span class="text-secondary">
+                                <b>${{ "{:,.2f}".format(b.current_spent) }}</b> of ${{ "{:,.2f}".format(b.limit_amount) }}
+                                (<span class="fw-bold {% if pct >= 100 %}text-danger{% elif pct >= 80 %}text-warning{% else %}text-success{% endif %}">{{ "{:.1f}".format(pct) }}%</span>)
+                            </span>
+                        </div>
+                        <div class="budget-progress-track" title="{{ b.category }}: {{ "{:.1f}".format(pct) }}% used">
+                            <div class="budget-progress-fill {% if pct >= 100 %}color-danger{% elif pct >= 80 %}color-warning{% else %}color-success{% endif %}" data-percent="{{ pct }}"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-folder-open fa-3x mb-3 text-secondary"></i>
+                    <p>No monthly budget caps configured yet. Use the sidebar controller to set limits!</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 3. VISUAL BUDGET VS SPENT CHART -->
+        {% if budgets %}
+        <div class="glass-card mt-4">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-chart-column text-cyan me-2"></i>Budgets vs Outgoings</h5>
+            <div style="height: 280px; position: relative;">
+                <canvas id="budgetAdherenceChart"></canvas>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

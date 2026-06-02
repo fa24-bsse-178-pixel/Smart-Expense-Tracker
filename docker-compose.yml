@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=production-secret-key-change-this-in-env-987654321
+      - DATABASE_URL=postgresql://tracker_user:tracker_pass@db:5432/tracker_db
+      - JWT_SECRET_KEY=production-jwt-secret-key-change-this-87654321
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+    restart: always
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=tracker_user
+      - POSTGRES_PASSWORD=tracker_pass
+      - POSTGRES_DB=tracker_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+volumes:
+  postgres_data:

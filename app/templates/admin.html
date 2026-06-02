@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - Smart Expense Tracker{% endblock %}
+
+{% block header_title %}System Administrative Portal{% endblock %}
+{% block header_subtitle %}Overview of system-wide usage statistics, users accounts registries, and background audit logs.{% endblock %}
+
+{% block content %}
+<div class="row animate__animated animate__fadeIn">
+    <!-- 1. ADMINISTRATIVE OVERVIEWS -->
+    <div class="col-md-4">
+        <div class="glass-card metric-summary-card card-violet glow-purple-hover">
+            <div class="metric-card-header">
+                <span>Total Active Users</span>
+                <i class="fas fa-users" style="color: var(--accent-primary);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>{{ total_users }}</h2>
+                <div class="metric-sub-label">Registered user accounts</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-card metric-summary-card card-cyan glow-cyan-hover">
+            <div class="metric-card-header">
+                <span>Total Ledger Entries</span>
+                <i class="fas fa-database" style="color: var(--accent-secondary);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>{{ total_expenses }}</h2>
+                <div class="metric-sub-label">Transactions stored globally</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-card metric-summary-card card-emerald glow-purple-hover">
+            <div class="metric-card-header">
+                <span>Global Transactions Spent</span>
+                <i class="fas fa-sack-dollar" style="color: var(--accent-success);"></i>
+            </div>
+            <div class="metric-value-box">
+                <h2>${{ "{:,.2f}".format(total_transactions_amt) }}</h2>
+                <div class="metric-sub-label">System-wide expenditures aggregate</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 2. SYSTEM REGISTRY TABLE -->
+    <div class="col-lg-8">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-id-card text-purple me-2"></i>Workspace User Registries</h5>
+            
+            <div class="premium-table-wrapper">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Username</th>
+                            <th>Email Address</th>
+                            <th>Access Role</th>
+                            <th>Liquid Balance</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if users %}
+                            {% for u in users %}
+                            <tr>
+                                <td>#{{ u.id }}</td>
+                                <td class="fw-bold text-primary">{{ u.username }}</td>
+                                <td>{{ u.email }}</td>
+                                <td>
+                                    <span class="badge-category {% if u.role == 'admin' %}badge-entertainment{% else %}badge-others{% endif %}" style="font-size: 10px; padding: 2px 8px;">
+                                        {{ u.role.upper() }}
+                                    </span>
+                                </td>
+                                <td class="fw-bold text-primary">${{ "{:,.2f}".format(u.balance) }}</td>
+                                <td class="text-end">
+                                    <form action="{{ url_for('main.toggle_user_role', user_id=u.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Confirm updating access privileges for user {{ u.username }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                                        <button type="submit" class="btn-outline-premium py-1 px-2" style="font-size: 12px; border-radius: 6px;">
+                                            <i class="fas fa-repeat"></i> Shift Role
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">No users found.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. SYSTEM AUDIT LOGS FEED -->
+    <div class="col-lg-4">
+        <div class="glass-card" style="height: calc(100% - 24px); display: flex; flex-direction: column;">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-file-shield text-cyan me-2"></i>Security Audit Trail</h5>
+            
+            <div style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+                {% for log in audit_logs %}
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 14px; border-radius: 12px; font-size: 13px;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong class="text-primary">{{ log.action }}</strong>
+                        <span style="font-size: 10px; color: var(--text-secondary);">{{ log.timestamp }}</span>
+                    </div>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Actor: <strong>{{ log.user }}</strong></span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

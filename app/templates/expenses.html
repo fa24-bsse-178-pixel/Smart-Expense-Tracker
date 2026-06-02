@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Expense Ledger - Smart Expense Tracker{% endblock %}
+
+{% block header_title %}Expense Transaction Ledger{% endblock %}
+{% block header_subtitle %}Keep your daily outgoings organized with categories, receipt attachments, and advanced query filters.{% endblock %}
+
+{% block content %}
+<div class="row animate__animated animate__fadeIn">
+    <!-- 1. SEARCH & FILTERS CONTROLS -->
+    <div class="col-12">
+        <div class="glass-card">
+            <form action="{{ url_for('main.expenses') }}" method="GET" class="row g-3 align-items-end">
+                <div class="col-lg-4 col-md-12">
+                    <div class="form-group-premium m-0">
+                        <label for="search">Search Keywords</label>
+                        <input type="text" id="search" name="search" class="input-premium" value="{{ current_search }}" placeholder="e.g. Costco, Uber, Electricity...">
+                    </div>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <div class="form-group-premium m-0">
+                        <label for="category">Filter by Category</label>
+                        <select id="category" name="category" class="input-premium" style="background-color: var(--bg-base);">
+                            <option value="" {% if not current_category %}selected{% endif %}>All Categories</option>
+                            <option value="Food" {% if current_category == 'Food' %}selected{% endif %}>Food</option>
+                            <option value="Transport" {% if current_category == 'Transport' %}selected{% endif %}>Transport</option>
+                            <option value="Bills" {% if current_category == 'Bills' %}selected{% endif %}>Bills</option>
+                            <option value="Entertainment" {% if current_category == 'Entertainment' %}selected{% endif %}>Entertainment</option>
+                            <option value="Shopping" {% if current_category == 'Shopping' %}selected{% endif %}>Shopping</option>
+                            <option value="Education" {% if current_category == 'Education' %}selected{% endif %}>Education</option>
+                            <option value="Health" {% if current_category == 'Health' %}selected{% endif %}>Health</option>
+                            <option value="Others" {% if current_category == 'Others' %}selected{% endif %}>Others</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <div class="form-group-premium m-0">
+                        <label for="month">Filter by Month</label>
+                        <input type="month" id="month" name="month" class="input-premium" value="{{ current_month }}">
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-12">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn-premium w-100 py-3">
+                            <i class="fas fa-filter"></i> Apply
+                        </button>
+                        <a href="{{ url_for('main.expenses') }}" class="btn-outline-premium w-100 py-3 text-center" title="Reset Filters">
+                            <i class="fas fa-undo"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 2. RECENT TRANSACTIONS GRID LIST -->
+    <div class="col-lg-8">
+        <div class="glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold m-0" style="font-size: 18px;"><i class="fas fa-list text-purple me-2"></i>Ledger Ledger Logs</h5>
+                <span class="text-secondary" style="font-size: 13px;">Showing page {{ pagination.page }} of {{ pagination.pages or 1 }}</span>
+            </div>
+
+            <div class="premium-table-wrapper">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Expense Title</th>
+                            <th>Category</th>
+                            <th>Receipt</th>
+                            <th>Amount</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if expenses %}
+                            {% for e in expenses %}
+                            <tr>
+                                <td style="white-space: nowrap;">{{ e.date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <div class="fw-bold text-primary">{{ e.title }}</div>
+                                    {% if e.notes %}
+                                    <div style="font-size: 11px; color: var(--text-secondary);" class="text-truncate" title="{{ e.notes }}">{{ e.notes }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge-category badge-{{ e.category.lower() }}">{{ e.category }}</span>
+                                </td>
+                                <td>
+                                    {% if e.receipt_path %}
+                                    <a href="{{ e.receipt_path }}" target="_blank" class="text-decoration-none" style="color: var(--accent-secondary);" title="View attached receipt file">
+                                        <i class="fas fa-paperclip"></i> View File
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted" style="font-size: 12px;">None</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold text-primary">${{ "{:.2f}".format(e.amount) }}</td>
+                                <td class="text-end">
+                                    <form action="{{ url_for('main.delete_expense', expense_id=e.id) }}" method="POST" onsubmit="return confirm('Are you absolutely sure you want to permanently delete this expenditure? Your balance will be refunded.');" style="display: inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                                        <button type="submit" class="btn-danger-premium">
+                                            <i class="fas fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="fas fa-box-open fa-3x mb-3 text-secondary"></i>
+                                    <p>No transaction history matched your query filters.</p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PAGINATION ACTIONS -->
+            {% if pagination.pages > 1 %}
+            <nav class="d-flex justify-content-center mt-4">
+                <ul class="pagination pagination-sm gap-2">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link glass-card py-2 px-3 m-0" href="{{ url_for('main.expenses', page=pagination.prev_num, category=current_category, month=current_month, search=current_search) }}" style="color: var(--text-primary);">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    
+                    {% for p in pagination.iter_pages(left_edge=2, left_current=2, right_current=2, right_edge=2) %}
+                        {% if p %}
+                            <li class="page-item {% if pagination.page == p %}active{% endif %}">
+                                <a class="page-link glass-card py-2 px-3 m-0" href="{{ url_for('main.expenses', page=p, category=current_category, month=current_month, search=current_search) }}" style="color: var(--text-primary); {% if pagination.page == p %}background: var(--accent-primary); border-color: var(--accent-primary);{% endif %}">
+                                    {{ p }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link glass-card py-2 px-3 m-0">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link glass-card py-2 px-3 m-0" href="{{ url_for('main.expenses', page=pagination.next_num, category=current_category, month=current_month, search=current_search) }}" style="color: var(--text-primary);">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 3. ADD NEW TRANSACTION FORM -->
+    <div class="col-lg-4">
+        <div class="glass-card">
+            <h5 class="fw-bold mb-4" style="font-size: 18px;"><i class="fas fa-plus-circle text-cyan me-2"></i>Log Expense</h5>
+            
+            <form action="{{ url_for('main.expenses') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+
+                <div class="form-group-premium">
+                    <label for="title">Title Description</label>
+                    <input type="text" id="title" name="title" class="input-premium" placeholder="e.g. Weekly Grocery Run" required>
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="amount">Amount Cost ($)</label>
+                    <input type="number" id="amount" name="amount" class="input-premium" placeholder="25.50" step="0.01" min="0.01" required>
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" class="input-premium" style="background-color: var(--bg-base);">
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Education">Education</option>
+                        <option value="Health">Health</option>
+                        <option value="Others" selected>Others</option>
+                    </select>
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="date">Transaction Date</label>
+                    <input type="date" id="date" name="date" class="input-premium" required>
+                </div>
+
+                <script>
+                    // Prepopulate date selector with today's date in local time
+                    document.getElementById('date').value = new Date().toISOString().substring(0, 10);
+                </script>
+
+                <div class="form-group-premium">
+                    <label for="receipt">Attach Receipt Attachment</label>
+                    <input type="file" id="receipt" name="receipt" class="input-premium" accept="image/*,application/pdf">
+                    <div style="font-size: 11px; color: var(--text-secondary);" class="mt-1">Supported formats: JPG, PNG, GIF, PDF. Max size: 5MB.</div>
+                </div>
+
+                <div class="form-group-premium">
+                    <label for="notes">Additional notes</label>
+                    <textarea id="notes" name="notes" class="input-premium" rows="3" placeholder="e.g. Whole Foods store visit..."></textarea>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="is_recurring" name="is_recurring" style="background-color: rgba(255,255,255,0.05); border-color: var(--border-color);">
+                    <label class="form-check-label text-secondary" for="is_recurring" style="font-size: 13px;">
+                        Is this a recurring monthly expense?
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-premium w-100">
+                    <i class="fas fa-cloud-arrow-up"></i> Save Transaction
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
